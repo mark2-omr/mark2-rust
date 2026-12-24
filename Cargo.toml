@@ -1,0 +1,38 @@
+[workspace]
+members = ["xtask"]
+
+[package]
+name = "mark2"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Mark recognition (OMR) that runs in the browser"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+flate2 = "1"
+gif = { version = "0.14", default-features = false, features = ["std"] }
+image = { version = "0.25", default-features = false, features = ["bmp"] }
+jpeg-encoder = "0.7"
+png = "0.18"
+quick-xml = "0.43"
+serde = { version = "1", features = ["derive"] }
+zune-core = "0.5"
+# Without the SIMD code for x86 and Arm, so that the tests run the same code as the browser
+zune-jpeg = { version = "0.5", default-features = false, features = ["std"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+serde_json = "1"
+# The same version as wasm-bindgen-cli-support in xtask, which has to match it exactly
+wasm-bindgen = "=0.2.130"
+
+[dev-dependencies]
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+panic = "abort"

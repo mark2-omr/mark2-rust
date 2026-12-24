@@ -1,0 +1,6 @@
+[alias]
+xtask = "run --quiet --package xtask --"
+
+# All the browsers that can run the app support these instructions
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

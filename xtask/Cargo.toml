@@ -1,0 +1,11 @@
+[package]
+name = "xtask"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+sha2 = "0.11"
+# The same version as wasm-bindgen in the app, which has to match it exactly
+wasm-bindgen-cli-support = "=0.2.130"

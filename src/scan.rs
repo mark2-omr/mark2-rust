@@ -1,0 +1,65 @@
+//! The recognition of one file.
+
+use crate::{
+    image::Image,
+    layout::Page,
+    recognition::{Answers, Overlay, Recognition, Rect, Thresholds, recognize},
+    rendering,
+};
+
+/// A scanned page with the result of its recognition.
+pub struct Scan {
+    image: Image,
+    recognition: Option<Recognition>,
+}
+
+impl Scan {
+    pub fn recognize(file: &[u8], page: &Page, thresholds: Thresholds) -> Self {
+        match Image::decode(file) {
+            Some(image) => {
+                let recognition = recognize(&image, page, thresholds).ok();
+                Self { image, recognition }
+            }
+            None => Self {
+                image: Image::black(595, 842),
+                recognition: None,
+            },
+        }
+    }
+
+    /// The answers of each question, or nothing when the scan could not be recognized.
+    pub fn answers(&self) -> Option<&Answers> {
+        self.recognition
+            .as_ref()
+            .map(|recognition| &recognition.answers)
+    }
+
+    /// A small version of the log image as a JPEG file.
+    pub fn thumbnail(&self) -> Vec<u8> {
+        rendering::thumbnail(&self.image, &self.overlays())
+    }
+
+    /// The scan with the areas that were recognized as a PNG file.
+    pub fn log_image(&self) -> Vec<u8> {
+        rendering::log_image(&self.image, &self.overlays())
+    }
+
+    fn overlays(&self) -> Vec<Overlay> {
+        match &self.recognition {
+            Some(recognition) => recognition.overlays.clone(),
+            None => {
+                let rect = Rect {
+                    left: 0,
+                    top: 0,
+                    right: self.image.width as i32,
+                    bottom: self.image.height as i32,
+                };
+                vec![Overlay {
+                    rect,
+                    color: [255, 0, 0],
+                    alpha: 0.4,
+                }]
+            }
+        }
+    }
+}
