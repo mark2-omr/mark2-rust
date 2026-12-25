@@ -531,54 +531,26 @@ progress {
 
 /* The gallery. Several marks and blank answers have the same colors as in the spreadsheet. */
 
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 4px;
-}
-
-.chip {
-  --chip: var(--primary);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--chip) 60%, transparent);
-  border-radius: 16px;
-  color: var(--chip);
-  font-size: 0.875rem;
-
-  &.chip-error {
-    --chip: var(--error);
-  }
-
-  &:enabled:hover, &[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--chip) 12%, transparent);
-  }
-
-  &:disabled {
-    color: var(--chip);
-    opacity: 50%;
-  }
-
-  & .icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-left: -4px;
-  }
-}
-
 .pager {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 6px;
-  min-height: 1em;
   margin: 1em 0;
   font-size: 0.875rem;
   font-weight: 500;
+
+  &:first-child {
+    margin-top: 0;
+  }
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &:empty {
+    display: none;
+  }
 
   & > * {
     display: flex;
@@ -730,20 +702,14 @@ progress {
   }
 }
 
-.viewer-content {
-  display: flex;
-  gap: 1.5em;
-  padding: 0 24px;
-}
-
 .viewer-image {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 1;
   min-width: 0;
   min-height: 0;
+  margin: 0 24px;
   outline: none;
   background: var(--surface-gray);
 
@@ -799,20 +765,6 @@ progress {
 @keyframes turn {
   to {
     rotate: 1turn;
-  }
-}
-
-.viewer-info {
-  flex: 0 0 16em;
-  overflow-y: auto;
-  font-size: 0.875rem;
-
-  & > * {
-    margin-bottom: 0.75em;
-  }
-
-  & ul {
-    padding-left: 0.5em;
   }
 }
 
@@ -921,16 +873,6 @@ progress {
 
   .gallery-items {
     grid-template-columns: repeat(3, 1fr);
-  }
-
-  .viewer-content {
-    flex-direction: column;
-    gap: 0.75em;
-  }
-
-  .viewer-info {
-    flex: none;
-    max-height: 8em;
   }
 }
 
