@@ -33,7 +33,7 @@ fn distance((x, y): Point, (x1, y1): Point, (x2, y2): Point) -> f64 {
 fn add_frame(pixels: &mut [u8]) {
     for (i, pixel) in pixels.iter_mut().enumerate() {
         let (x, y) = (i % SIZE, i / SIZE);
-        if [x, y].iter().any(|&i| i < 2 || i >= SIZE - 2) {
+        if [x, y].iter().any(|&i| !(2..SIZE - 2).contains(&i)) {
             *pixel = 0;
         }
     }

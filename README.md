@@ -2,7 +2,7 @@
 
 Mark2 is a web application for mark recognition. This is a version of [Mark2](https://github.com/mark2-omr/Mark2) whose recognition is written in Rust and runs in the browser as WebAssembly. It gives the same answers as the original, and starts and works much faster.
 
-**Try it: https://mark2-omr.github.io/mark2-rust/**
+**Try it: https://omr.mark2.org/**
 
 Everything runs in the browser. The scans are not sent anywhere.
 
@@ -39,7 +39,7 @@ Any other static web server works as well. On http://localhost:8000 a new build 
 
 ## Deployment
 
-Pushing to `main` runs `.github/workflows/github-pages.yml`, which builds the site and deploys it to GitHub Pages at https://mark2-omr.github.io/mark2-rust/.
+Pushing to `main` runs `.github/workflows/github-pages.yml`, which builds the site and deploys it to GitHub Pages at https://omr.mark2.org/.
 
 The contents of `dist/` can also be copied to any other static web server. The app only uses relative URLs, so it can be in any folder.
 
@@ -59,6 +59,7 @@ It can replace the original Mark2 at the same address: users of the original get
 | `web/index.html`, `web/app/` | The page. `texts.js` has all the texts in Japanese and English |
 | `web/app/pool.js`, `web/app/worker.js` | Web Workers that run the Rust code in parallel |
 | `web/service-worker.js` | Keeps the app in a cache |
+| `samples/` | Sample answer sheets, layouts, and scans in [Japanese](samples/ja/README.md) and [English](samples/en/README.md) |
 | `xtask/` | The build |
 
 The browser compiles the Rust code once and shares it with all the workers, which are only started when there is something to do.
@@ -71,6 +72,7 @@ The answers can only differ when a mark is almost exactly at a threshold, since 
 
 - Canceling the dialog for choosing files keeps the files that were chosen before.
 - Images can be larger than 24 MB.
+- Questions with `type` `3` in the layout allow multiple marks as normal answers (not highlighted in the results).
 - The text of a question that Excel has converted to a date is shown as a number in the results.
 
 ## License
