@@ -4,7 +4,6 @@ export const isJapanese = /^ja\b/i.test(navigator.language);
 const texts = {
   aboutMark2: ['Mark2について', 'About Mark2'],
   advancedSettings: ['詳細設定', 'Advanced Settings'],
-  allScans: ['すべて', 'All'],
   areaThreshold: ['面積閾値', 'Area Threshold'],
   automatic: [size => `${size} (自動)`, size => `${size} (Auto)`],
   blank: ['空欄', 'Blank'],
@@ -48,15 +47,9 @@ const texts = {
   newVersion: ['新しいバージョンが利用可能です。', 'A new version is available.'],
   nextImage: ['次の画像', 'Next image'],
   nextPage: ['次のページ', 'Next page'],
-  nothingToCheck: ['確認が必要な回答はありません。', 'No answers to check.'],
-  numberInSpreadsheet: [
-    number => `Excelの「No」: ${number}`,
-    number => `No in the spreadsheet: ${number}`,
-  ],
   parallelism: ['並列数', 'Parallelism'],
   previousImage: ['前の画像', 'Previous image'],
   previousPage: ['前のページ', 'Previous page'],
-  scanError: ['この画像は認識できませんでした。', 'This image could not be recognized.'],
   showOriginalSize: ['原寸で表示', 'Show in original size'],
   showWholeImage: ['全体を表示', 'Show the whole image'],
   startRecognition: ['マーク認識を開始', 'Start Recognition'],
@@ -65,7 +58,6 @@ const texts = {
     'The layout could not be loaded. Check the URL and reload the page.',
   ],
   updateNow: ['今すぐ更新', 'Update now'],
-  withBlanks: ['空欄あり', 'With blanks'],
   workersError: [
     'ワーカーを起動できませんでした。マーク認識を開始すると、もう一度起動します。',
     'The workers could not be started. Start the recognition to try again.',

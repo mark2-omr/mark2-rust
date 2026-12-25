@@ -1,7 +1,6 @@
-// The dialog with the log image of a scan and the answers that have to be checked.
+// The dialog with the log image of a scan.
 
-import { create, download } from './dom.js';
-import { createLabels } from './labels.js';
+import { download } from './dom.js';
 import { t } from './texts.js';
 
 const viewer = document.getElementById('viewer');
@@ -11,7 +10,6 @@ const downloadButton = document.getElementById('viewer-download');
 const view = document.getElementById('viewer-image');
 const image = view.querySelector('img');
 const error = document.getElementById('viewer-error');
-const info = document.getElementById('viewer-info');
 const previousButton = document.getElementById('viewer-previous');
 const nextButton = document.getElementById('viewer-next');
 
@@ -47,7 +45,6 @@ function show(newPosition) {
   position = newPosition;
   const result = results[position];
   name.textContent = result.file.name;
-  info.replaceChildren(...createInfo(result));
   document.getElementById('viewer-position').textContent = `${position + 1} / ${results.length}`;
 
   previousButton.disabled = position === 0;
@@ -55,31 +52,6 @@ function show(newPosition) {
   // A button that is disabled loses the focus, and then the keys do not reach the dialog
   if (!viewer.contains(document.activeElement) || document.activeElement.disabled) view.focus();
   showLogImage(result);
-}
-
-function createInfo({ number, isError, multiple, blank }) {
-  const paragraph = (...content) => create('p', {}, ...content);
-  const list = items => create('ul', {}, ...items.map(item => create('li', {}, item)));
-
-  const content = [paragraph(t('numberInSpreadsheet', number))];
-  if (isError) {
-    content.push(paragraph(...createLabels({ isError })), paragraph(t('scanError')));
-  } else if (!multiple.length && !blank.length) {
-    content.push(paragraph(t('nothingToCheck')));
-  }
-  if (multiple.length) {
-    content.push(
-      paragraph(...createLabels({ multiple })),
-      list(multiple.map(({ number, text, answers }) => `${number}. ${text}: ${answers.join(';')}`)),
-    );
-  }
-  if (blank.length) {
-    content.push(
-      paragraph(...createLabels({ blank })),
-      list(blank.map(({ number, text }) => `${number}. ${text}`)),
-    );
-  }
-  return content;
 }
 
 async function showLogImage(result) {

@@ -52,7 +52,6 @@
     <symbol id="icon-download" viewBox="0 0 24 24"><path d="M5,20h14v-2H5V20z M19,9h-4V3H9v6H5l7,7L19,9z"/></symbol>
     <symbol id="icon-done" viewBox="0 0 24 24"><path d="M22,5.18L10.59,16.6l-4.24-4.24l1.41-1.41l2.83,2.83l10-10L22,5.18z M19.79,10.22C19.92,10.79,20,11.39,20,12 c0,4.42-3.58,8-8,8s-8-3.58-8-8c0-4.42,3.58-8,8-8c1.58,0,3.04,0.46,4.28,1.25l1.44-1.44C16.1,2.67,14.13,2,12,2C6.48,2,2,6.48,2,12 c0,5.52,4.48,10,10,10s10-4.48,10-10c0-1.19-0.22-2.33-0.6-3.39L19.79,10.22z"/></symbol>
     <symbol id="icon-error" viewBox="0 0 24 24"><path d="M11 15h2v2h-2v-2zm0-8h2v6h-2V7zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
-    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
     <symbol id="icon-first" viewBox="0 0 24 24"><path d="M18.41 16.59L13.82 12l4.59-4.59L17 6l-6 6 6 6zM6 6h2v12H6z"/></symbol>
     <symbol id="icon-previous" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></symbol>
@@ -119,7 +118,6 @@
     </section>
 
     <section id="gallery" class="card" hidden>
-      <div id="filters" class="filters"></div>
       <div class="pager"></div>
       <ul id="gallery-items" class="gallery-items"></ul>
       <div class="pager"></div>
@@ -133,12 +131,9 @@
       <button type="button" id="viewer-download" class="icon-button" data-title="downloadLogImage"><svg class="icon"><use href="#icon-download"/></svg></button>
       <button type="button" id="viewer-close" class="icon-button" data-title="close"><svg class="icon"><use href="#icon-close"/></svg></button>
     </header>
-    <div class="viewer-content">
-      <div id="viewer-image" class="viewer-image" tabindex="-1" autofocus>
-        <img alt="">
-        <p id="viewer-error" class="error" hidden><svg class="icon"><use href="#icon-error"/></svg><span data-text="logImageError"></span></p>
-      </div>
-      <div id="viewer-info" class="viewer-info"></div>
+    <div id="viewer-image" class="viewer-image" tabindex="-1" autofocus>
+      <img alt="">
+      <p id="viewer-error" class="error" hidden><svg class="icon"><use href="#icon-error"/></svg><span data-text="logImageError"></span></p>
     </div>
     <footer>
       <button type="button" id="viewer-previous" class="button" data-title="previousImage"><svg class="icon"><use href="#icon-previous"/></svg></button>

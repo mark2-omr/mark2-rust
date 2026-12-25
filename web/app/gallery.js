@@ -8,22 +8,12 @@ import { openViewer } from './viewer.js';
 /** Fills the rows whether they have 2, 3, 4 or 6 columns. */
 const PAGE_SIZE = 48;
 
-const FILTERS = [
-  { text: 'allScans', matches: () => true },
-  { text: 'error', matches: result => result.isError },
-  { text: 'multipleMarks', matches: result => result.multiple.length > 0 },
-  { text: 'withBlanks', matches: result => result.blank.length > 0 },
-];
-
 const gallery = document.getElementById('gallery');
-const filterList = document.getElementById('filters');
 const itemList = document.getElementById('gallery-items');
 const pagers = document.querySelectorAll('.pager');
 
 let createLogImage;
 let results = [];
-let filter;
-let filteredResults = [];
 let page = 0;
 let thumbnailUrls = [];
 
@@ -31,47 +21,21 @@ let thumbnailUrls = [];
 export function showGallery(newResults, newCreateLogImage) {
   results = newResults;
   createLogImage = newCreateLogImage;
-  selectFilter(FILTERS[0]);
+  showPage(0);
   gallery.hidden = false;
 }
 
 export function hideGallery() {
   gallery.hidden = true;
-  results = filteredResults = [];
+  results = [];
   itemList.replaceChildren();
   releaseThumbnails();
-}
-
-function selectFilter(newFilter) {
-  filter = newFilter;
-  filteredResults = results.filter(filter.matches);
-  filterList.replaceChildren(...FILTERS.map(createFilterButton));
-  showPage(0);
-}
-
-function createFilterButton(item, index) {
-  const count = results.filter(item.matches).length;
-  const isSelected = item === filter;
-  const button = create('button', {
-    type: 'button',
-    className: `chip chip-${item.text}`,
-    ariaPressed: isSelected,
-    disabled: count === 0 && !isSelected,
-  });
-  if (isSelected) button.append(createIcon('check'));
-  button.append(`${t(item.text)} ${count}`);
-  button.addEventListener('click', () => {
-    selectFilter(item);
-    // All the buttons have been replaced
-    filterList.children[index].focus();
-  });
-  return button;
 }
 
 function showPage(newPage) {
   page = newPage;
   const start = page * PAGE_SIZE;
-  const shownResults = filteredResults.slice(start, start + PAGE_SIZE);
+  const shownResults = results.slice(start, start + PAGE_SIZE);
   releaseThumbnails();
   itemList.replaceChildren(...shownResults.map((result, i) => createItem(result, start + i)));
   for (const pager of pagers) pager.replaceChildren(...createPagerButtons());
@@ -99,7 +63,7 @@ function createItem(result, position) {
   );
   button.classList.toggle('gallery-item-error', result.isError);
   button.addEventListener('click', () => {
-    openViewer(filteredResults, position, createLogImage, followViewer);
+    openViewer(results, position, createLogImage, followViewer);
   });
   return create('li', {}, button);
 }
@@ -111,7 +75,7 @@ function followViewer(position) {
 }
 
 function createPagerButtons() {
-  const count = Math.ceil(filteredResults.length / PAGE_SIZE);
+  const count = Math.ceil(results.length / PAGE_SIZE);
   if (count < 2) return [];
 
   const createButton = (target, properties, content) => {
