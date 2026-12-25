@@ -35,6 +35,7 @@ fn questions_are_added_to_their_pages() {
         [1, "Age", 1, 1, 10, 20, 8, 12, 30, 20, 8, 12],
         [2, "Number", 3, 2, 50, 60, 20, 20],
         [3, "Name", 1, 0],
+        [4, "Hobbies", 1, 3, 10, 40, 8, 12, 30, 40, 8, 12],
     ]));
     let pages = vec![
         Page {
@@ -45,6 +46,11 @@ fn questions_are_added_to_their_pages() {
                     &[[1, 10, 20, 8, 12], [2, 30, 20, 8, 12]],
                 ),
                 question("Name", QuestionKind::Other, &[]),
+                question(
+                    "Hobbies",
+                    QuestionKind::Multiple,
+                    &[[1, 10, 40, 8, 12], [2, 30, 40, 8, 12]],
+                ),
             ],
         },
         Page::default(),
