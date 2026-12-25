@@ -1,7 +1,6 @@
 // The card with the thumbnails of the scans that were recognized.
 
 import { create, createIcon } from './dom.js';
-import { createLabels } from './labels.js';
 import { t } from './texts.js';
 import { openViewer } from './viewer.js';
 
@@ -59,7 +58,6 @@ function createItem(result, position) {
     { type: 'button', className: 'gallery-item', title: name },
     create('span', { className: 'thumbnail' }, image),
     create('span', { className: 'gallery-name' }, name),
-    create('span', { className: 'labels' }, ...createLabels(result)),
   );
   button.classList.toggle('gallery-item-error', result.isError);
   button.addEventListener('click', () => {

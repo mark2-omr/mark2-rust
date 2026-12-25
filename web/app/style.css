@@ -529,7 +529,7 @@ progress {
   }
 }
 
-/* The gallery. Several marks and blank answers have the same colors as in the spreadsheet. */
+/* The gallery */
 
 .pager {
   display: flex;
@@ -616,32 +616,6 @@ progress {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.labels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3em;
-}
-
-.label {
-  padding: 0.1em 0.5em;
-  border-radius: 0.8em;
-  color: rgb(0 0 0 / 87%);
-  font-size: 0.75rem;
-
-  &.label-error {
-    background: #c62828;
-    color: #fff;
-  }
-
-  &.label-multiple {
-    background: #ff8080;
-  }
-
-  &.label-blank {
-    background: #fc0;
-  }
 }
 
 /* The dialog with a log image */
