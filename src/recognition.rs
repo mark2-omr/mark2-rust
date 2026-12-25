@@ -102,7 +102,7 @@ pub fn recognize(
     for question in &page.questions {
         let mut values = Vec::new();
         match question.kind {
-            QuestionKind::Mark => {
+            QuestionKind::Mark | QuestionKind::Multiple => {
                 for area in &question.areas {
                     let rect = locate(area, &squares);
                     let is_marked = filled_ratio(image, rect, thresholds.color)? > thresholds.area;

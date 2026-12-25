@@ -24,7 +24,7 @@ export function createResult(file, index, pages, { answers, thumbnail }) {
     // The number in the first column of the spreadsheet
     number: Math.floor(index / pages.length) + 1,
     isError: answers === null,
-    multiple: questions.filter(question => question.answers.length > 1),
+    multiple: questions.filter(({ kind, answers }) => kind !== 'multiple' && answers.length > 1),
     blank: questions.filter(({ kind, answers }) => kind !== 'other' && answers.length === 0),
   };
 }

@@ -20,10 +20,12 @@ pub struct Question {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum QuestionKind {
-    /// The answers are the values of the areas that are filled in
+    /// The answer is the value of the single area that is filled in
     Mark,
     /// The answer is the handwritten digit in the first area
     Digit,
+    /// The answers are the values of any areas that are filled in
+    Multiple,
     /// Not recognized
     Other,
 }
@@ -196,6 +198,7 @@ fn add_question(
     let kind = match kind {
         1 => QuestionKind::Mark,
         2 => QuestionKind::Digit,
+        3 => QuestionKind::Multiple,
         _ => QuestionKind::Other,
     };
     page.ok_or(LayoutError::PageNumber)?

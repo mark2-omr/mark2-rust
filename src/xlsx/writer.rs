@@ -5,7 +5,7 @@ use std::fmt::Write;
 use serde::Deserialize;
 
 use super::{RESULT_HEADERS, archive::ArchiveWriter, parse_escape};
-use crate::layout::Page;
+use crate::layout::{Page, QuestionKind};
 
 /// The answers of one scan. They are in the order of the pages, over and over again.
 #[derive(Debug, Clone, Deserialize)]
@@ -51,14 +51,24 @@ pub fn write_result(pages: &[Page], scans: &[ScanAnswers], is_japanese: bool) ->
         sheet.text(&names.join(";"), NORMAL);
         for (scan, page) in scans.iter().zip(pages) {
             match &scan.answers {
-                Some(answers) => answers.iter().for_each(|answer| match answer.as_slice() {
-                    [] => sheet.blank(BLANK),
-                    [value] => sheet.number(*value),
-                    values => {
-                        let values: Vec<_> = values.iter().map(i32::to_string).collect();
-                        sheet.text(&values.join(";"), TO_CHECK);
-                    }
-                }),
+                Some(answers) => {
+                    answers
+                        .iter()
+                        .zip(&page.questions)
+                        .for_each(|(answer, question)| match answer.as_slice() {
+                            [] => sheet.blank(BLANK),
+                            [value] => sheet.number(*value),
+                            values => {
+                                let values: Vec<_> = values.iter().map(i32::to_string).collect();
+                                let style = if question.kind == QuestionKind::Multiple {
+                                    NORMAL
+                                } else {
+                                    TO_CHECK
+                                };
+                                sheet.text(&values.join(";"), style);
+                            }
+                        })
+                }
                 None => page.questions.iter().for_each(|_| sheet.blank(TO_CHECK)),
             }
         }
@@ -200,4 +210,46 @@ fn styles(is_japanese: bool) -> String {
     format!(
         r#"{XML}<styleSheet xmlns="{MAIN}"><fonts count="1"><font><sz val="11"/>{font}</font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor indexed="29"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor indexed="51"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>"#
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{layout::Question, xlsx::archive::Archive};
+
+    #[test]
+    fn multiple_choice_questions_do_not_highlight_multiple_marks() {
+        let page = Page {
+            questions: vec![
+                Question {
+                    text: "Single".into(),
+                    kind: QuestionKind::Mark,
+                    areas: Vec::new(),
+                },
+                Question {
+                    text: "Multi".into(),
+                    kind: QuestionKind::Multiple,
+                    areas: Vec::new(),
+                },
+                Question {
+                    text: "Digit".into(),
+                    kind: QuestionKind::Digit,
+                    areas: Vec::new(),
+                },
+            ],
+        };
+        let scans = [ScanAnswers {
+            name: "1.jpg".into(),
+            answers: Some(vec![vec![1, 2], vec![1, 3], vec![4, 9]]),
+        }];
+        let file = write_result(&[page], &scans, false);
+        let sheet = Archive::open(&file)
+            .unwrap()
+            .read("xl/worksheets/sheet1.xml")
+            .unwrap();
+        // C3 is Single (TO_CHECK = 1), D3 is Multi (NORMAL = 0), E3 is Digit (TO_CHECK = 1)
+        assert!(sheet.contains(r#"<c r="C3" s="1" t="s">"#), "{sheet}");
+        assert!(sheet.contains(r#"<c r="D3" s="0" t="s">"#), "{sheet}");
+        assert!(sheet.contains(r#"<c r="E3" s="1" t="s">"#), "{sheet}");
+    }
 }

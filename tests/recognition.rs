@@ -76,7 +76,11 @@ fn answers_are_the_values_of_the_marks() {
     sheet.fill((150.0, 200.0), (20.0, 10.0), 100);
     sheet.fill((100.0, 300.0), (20.0, 10.0), 100);
     sheet.fill((200.0, 300.0), (20.0, 10.0), 100);
-    let questions = [200, 300, 400].map(|y| question(QuestionKind::Mark, y, 3));
+    let questions = [
+        question(QuestionKind::Mark, 200, 3),
+        question(QuestionKind::Multiple, 300, 3),
+        question(QuestionKind::Mark, 400, 3),
+    ];
     assert_eq!(
         sheet.recognize(questions.to_vec()),
         Ok(vec![vec![2], vec![1, 3], vec![]])
