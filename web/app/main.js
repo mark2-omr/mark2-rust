@@ -39,6 +39,8 @@ let pages = null;
 let survey = null;
 let imageFiles = [];
 let isRunning = false;
+/** Whether the dialog for choosing files is open */
+let isChoosingFiles = false;
 /** The last recognition: the pages and the thresholds it was started with, and its results */
 let recognition = null;
 
@@ -60,7 +62,8 @@ if (surveyId) {
 } else {
   title.textContent = t('markRecognition');
 }
-watchUpdates(() => !isRunning && !imageFiles.length).catch(console.error);
+watchUpdates(() => !isRunning && !isChoosingFiles && !pages && !imageFiles.length)
+  .catch(console.error);
 
 function setUpParallelism() {
   for (let size = 1; size <= processors; size++) {
@@ -104,7 +107,16 @@ imagesButton.addEventListener('click', () => openFiles(imagesInput));
 function openFiles(input) {
   // The same file can be chosen again, such as after it was changed
   input.value = '';
+  isChoosingFiles = true;
   input.click();
+}
+
+for (const input of [layoutInput, imagesInput]) {
+  for (const type of ['change', 'cancel']) {
+    input.addEventListener(type, () => {
+      isChoosingFiles = false;
+    });
+  }
 }
 
 layoutInput.addEventListener('change', async () => {
