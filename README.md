@@ -25,7 +25,7 @@ This creates the site in `dist/`. There is nothing else to install: the build us
 % python3 -m http.server --directory dist 8000
 ```
 
-Any other static web server works as well. On http://localhost:8000 a new build is shown after reloading the page. On http://127.0.0.1:8000 the service worker is installed as in production, so the page works offline and offers to update after a new build.
+Any other static web server works as well. On http://localhost:8000 a new build is shown after reloading the page. On http://127.0.0.1:8000 the service worker is installed as in production, so the page works offline. After a new build, it reloads itself when it is not used.
 
 ## Tests
 
@@ -43,7 +43,7 @@ Pushing to `main` runs `.github/workflows/github-pages.yml`, which builds the si
 
 The contents of `dist/` can also be copied to any other static web server. The app only uses relative URLs, so it can be in any folder.
 
-It can replace the original Mark2 at the same address: users of the original get the update message that they know, and keep their dark mode setting.
+It can replace the original Mark2 at the same address: the original is updated to this version when it is opened, and users keep their dark mode setting.
 
 ## How it works
 

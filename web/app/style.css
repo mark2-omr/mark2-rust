@@ -784,36 +784,6 @@ progress {
   }
 }
 
-.update {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  min-height: var(--app-bar-height);
-  padding: 0 60px 0 16px;
-  background: #ff9800;
-  color: rgb(0 0 0 / 87%);
-
-  & #update-now {
-    min-height: 36px;
-    padding: 0 16px;
-    border: 1px solid rgb(0 0 0 / 40%);
-    border-radius: 4px;
-
-    &:enabled:hover {
-      background: rgb(0 0 0 / 8%);
-    }
-  }
-
-  & #update-later {
-    position: absolute;
-    right: 8px;
-  }
-}
-
 /* While a survey is loading */
 [aria-busy='true']::after {
   content: '';

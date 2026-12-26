@@ -41,7 +41,6 @@ const texts = {
   logImageError: ['ログ画像を作成できませんでした。', 'The log image could not be created.'],
   markRecognition: ['マーク認識', 'Mark Recognition'],
   menu: ['メニュー', 'Menu'],
-  newVersion: ['新しいバージョンが利用可能です。', 'A new version is available.'],
   nextImage: ['次の画像', 'Next image'],
   nextPage: ['次のページ', 'Next page'],
   parallelism: ['並列数', 'Parallelism'],
@@ -54,7 +53,6 @@ const texts = {
     '座標データを読み込むことができません。URLを確認して、ページを再読み込みしてください。',
     'The layout could not be loaded. Check the URL and reload the page.',
   ],
-  updateNow: ['今すぐ更新', 'Update now'],
   workersError: [
     'ワーカーを起動できませんでした。マーク認識を開始すると、もう一度起動します。',
     'The workers could not be started. Start the recognition to try again.',
