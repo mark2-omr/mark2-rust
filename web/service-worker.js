@@ -26,15 +26,21 @@ async function activate() {
 }
 
 async function cacheAssets() {
-  // The caches have to be in the order in which the versions were installed, see deleteOldCaches
+  // Fails as long as the server has files of different versions. The browser tries it again later.
+  const files = await Promise.all(assets.map(async ([url, integrity]) => {
+    const response = await fetch(url, { integrity, cache: 'no-cache' });
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    return [url, response];
+  }));
+
+  // After going back to an older version, its cache can still be there and in use, so it is only
+  // replaced now. The caches have to be in the order of the installations, see deleteOldCaches.
   await caches.delete(cacheName);
   const cache = await caches.open(cacheName);
   try {
-    await cache.addAll(assets.map(([url, integrity]) => (
-      new Request(url, { integrity, cache: 'no-cache' })
-    )));
+    await Promise.all(files.map(([url, response]) => cache.put(url, response)));
   } catch (error) {
-    // The server can have files of different versions for a while. The browser tries it again later.
+    // There is not enough space
     await caches.delete(cacheName);
     throw error;
   }

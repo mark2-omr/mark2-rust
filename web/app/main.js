@@ -62,8 +62,10 @@ if (surveyId) {
 } else {
   title.textContent = t('markRecognition');
 }
-watchUpdates(() => !isRunning && !isChoosingFiles && !pages && !imageFiles.length)
-  .catch(console.error);
+watchUpdates(() => (
+  // The file is chosen some time before its pages are known
+  !isRunning && !isChoosingFiles && !layoutInput.files.length && !pages && !imageFiles.length
+)).catch(console.error);
 
 function setUpParallelism() {
   for (let size = 1; size <= processors; size++) {

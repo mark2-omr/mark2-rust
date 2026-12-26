@@ -23,11 +23,9 @@ function createBrowser() {
     delete: async name => stored.delete(name),
     async open(name) {
       if (!stored.has(name)) stored.set(name, new Map());
-      const addAll = async requests => {
-        const files = requests.map(request => [absolute(request), load(request)]);
-        files.forEach(([url, file]) => stored.get(name).set(url, file));
+      return {
+        put: async (url, { file }) => { stored.get(name).set(absolute({ url }), file); },
       };
-      return { addAll };
     },
     async match(request, { cacheName } = {}) {
       const url = absolute(request.url ? request : { url: request });
@@ -51,9 +49,13 @@ function createBrowser() {
       addEventListener: (type, listener) => { listeners[type] = listener; },
       caches,
       clients: { claim: async () => { worker.hasClaimed = true; } },
-      fetch: async request => load(request),
+      fetch: async request => {
+        if (request.url) return load(request);
+        // The service worker loads the files of its version by their URL
+        const file = server.get(absolute({ url: request }));
+        return { ok: Boolean(file), file };
+      },
       registration: { scope },
-      Request: class { constructor(url) { this.url = url; } },
       skipWaiting: async () => { worker.isActivated = true; },
     });
     const run = type => new Promise(resolve => listeners[type]({ waitUntil: resolve }));
@@ -98,7 +100,7 @@ test('the page of the previous version is not shown any more', async () => {
   const { caches, server, deploy } = createBrowser();
   // The original Mark2 has the page under this name in its cache
   server.set(`${scope}index.html`, 'original');
-  await (await caches.open('offline-cache-original')).addAll([{ url: 'index.html' }]);
+  await (await caches.open('offline-cache-original')).put('index.html', { file: 'original' });
   const worker = deploy('v1');
   await worker.install();
   server.set(`${scope}index.html`, 'v1');
@@ -119,4 +121,16 @@ test('the previous version is kept after going back to an older one', async () =
   const { caches, deploy } = createBrowser();
   for (const version of ['v1', 'v2', 'v1', 'v3']) await deploy(version).install();
   assert.deepEqual(await caches.keys(), ['offline-cache-v1', 'offline-cache-v3']);
+});
+
+test('going back to an older version that cannot be loaded keeps its cache', async () => {
+  const { caches, server, deploy } = createBrowser();
+  await deploy('v1').install();
+  const current = deploy('v2');
+  await current.install();
+  const worker = deploy('v1');
+  server.delete(`${scope}app-v1/worker.js`);
+  await assert.rejects(worker.install());
+  assert.deepEqual(await caches.keys(), ['offline-cache-v1', 'offline-cache-v2']);
+  assert.equal(await current.get('app-v1/worker.js'), 'v1');
 });
