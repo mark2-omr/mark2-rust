@@ -1,5 +1,6 @@
 // The card where the layout and the images are chosen, and the recognition.
 
+import { arrangeScans } from './answer-sheets.js';
 import { download } from './dom.js';
 import { hideGallery, showGallery } from './gallery.js';
 import { showError, showMessage } from './messages.js';
@@ -41,7 +42,10 @@ let imageFiles = [];
 let isRunning = false;
 /** Whether the dialog for choosing files is open */
 let isChoosingFiles = false;
-/** The last recognition: the pages and the thresholds it was started with, and its results */
+/**
+ * The last recognition: the pages and the thresholds it was started with, its results, and the answer
+ * sheets with the indices of their results
+ */
 let recognition = null;
 
 addEventListener('error', ({ message }) => showError(message));
@@ -218,13 +222,29 @@ async function recognize() {
     }
   }
 
-  const results = await Promise.all(files.map(async (file, index) => {
-    const output = await recognizeFile(file, pages[index % pages.length], thresholds);
+  const outputs = [];
+  const recognizePage = async (index, pageIndex) => {
+    outputs[index] = await recognizeFile(files[index], pages[pageIndex], thresholds);
     progress.value++;
-    progressText.textContent = `${progress.value} / ${files.length}`;
-    return createResult(file, index, pages, output);
-  }));
-  return { pages, thresholds, results, duration: performance.now() - startTime };
+    progressText.textContent = `${progress.value} / ${progress.max}`;
+  };
+  const expectedPage = index => index % pages.length;
+  await Promise.all(files.map((_, index) => recognizePage(index, expectedPage(index))));
+
+  // Only now all the page numbers are known. The scans of other pages than expected are read again.
+  const sheets = arrangeScans(outputs, pages.length);
+  const places = sheets.flatMap(({ scans, needsCheck }, sheetIndex) => (
+    scans.map((index, pageIndex) => ({ index, sheetIndex, pageIndex, needsCheck }))
+  )).filter(({ index }) => index !== null);
+  const misplaced = places.filter(({ index, pageIndex }) => pageIndex !== expectedPage(index));
+  progress.max += misplaced.length;
+  await Promise.all(misplaced.map(({ index, pageIndex }) => recognizePage(index, pageIndex)));
+
+  const results = [];
+  for (const { index, ...place } of places) {
+    results[index] = createResult(files[index], place, pages, outputs[index]);
+  }
+  return { pages, thresholds, sheets, results, duration: performance.now() - startTime };
 }
 
 async function recognizeFile(file, page, thresholds) {
@@ -243,17 +263,24 @@ function showWorkersError(error) {
 }
 
 function showResults() {
-  const { results, thresholds, duration } = recognition;
+  const { sheets, results, thresholds, duration } = recognition;
   showGallery(results, ({ file, page }) => pool.call('createLogImage', file, page, thresholds));
   showMessage(t('elapsedTime', (duration / 1000).toFixed(2)));
   const failedCount = results.filter(result => result.isError).length;
   if (failedCount) showError(t('failedScans', failedCount));
+  const unorderedCount = sheets.filter(sheet => sheet.needsCheck).length;
+  if (unorderedCount) showError(t('unorderedSheets', unorderedCount));
 }
 
 downloadButton.addEventListener('click', async () => {
-  const { pages, thresholds, results } = recognition;
-  const scans = results.map(({ file, answers }) => ({ name: file.name, answers }));
-  const file = await pool.call('writeResult', pages, scans, isJapanese);
+  const { pages, thresholds, sheets, results } = recognition;
+  const answerSheets = sheets.map(({ scans, needsCheck }) => ({
+    scans: scans.map(index => (
+      index === null ? null : { name: results[index].file.name, answers: results[index].answers }
+    )),
+    needsCheck,
+  }));
+  const file = await pool.call('writeResult', pages, answerSheets, isJapanese);
 
   const pad = (number, length = 2) => String(Math.round(number)).padStart(length, '0');
   const now = new Date();

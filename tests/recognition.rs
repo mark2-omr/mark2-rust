@@ -3,7 +3,7 @@
 use mark2::{
     image::Image,
     layout::{Area, Page, Question, QuestionKind},
-    recognition::{RecognitionError, Thresholds, recognize, turn_upright},
+    recognition::{RecognitionError, Thresholds, read_page_number, recognize, turn_upright},
 };
 
 const THRESHOLDS: Thresholds = Thresholds {
@@ -19,8 +19,12 @@ const SQUARES: [(f64, f64); 4] = [
     (595.0 * 0.14, 842.0 * 0.95),
 ];
 const SQUARE_SIZE: (f64, f64) = (595.0 * 0.03, 842.0 * 0.02);
-/// The corner of the square that shows which way up the page is
-const DIRECTION_SQUARE: (f64, f64) = (595.0 * 0.37, 842.0 * 0.03);
+/// The corners of the squares for the number of the page, and their values
+const PAGE_SQUARES: [((f64, f64), u32); 3] = [
+    ((595.0 * 0.37, 842.0 * 0.03), 1),
+    ((595.0 * 0.6, 842.0 * 0.03), 2),
+    ((595.0 * 0.485, 842.0 * 0.03), 4),
+];
 
 /// A sheet of paper, with two pixels for each unit of the layout.
 struct Sheet(Image);
@@ -36,6 +40,16 @@ impl Sheet {
         let mut sheet = Self::blank();
         for corner in SQUARES {
             sheet.fill(corner, SQUARE_SIZE, 20);
+        }
+        sheet
+    }
+
+    fn with_page_number(number: u32) -> Self {
+        let mut sheet = Self::new();
+        for (corner, value) in PAGE_SQUARES {
+            if number & value != 0 {
+                sheet.fill(corner, SQUARE_SIZE, 20);
+            }
         }
         sheet
     }
@@ -143,9 +157,43 @@ fn page_is_only_turned_when_its_direction_is_known() {
     sheet.fill((595.0 * 0.6, 842.0 * 0.955), (20.0, 6.0), 20);
     assert!(is_kept(sheet));
 
-    let mut sheet = Sheet::new();
-    sheet.fill(DIRECTION_SQUARE, SQUARE_SIZE, 20);
-    assert!(!is_kept(upside_down(sheet)));
+    for number in 1..=7 {
+        assert!(is_kept(Sheet::with_page_number(number)));
+        assert!(!is_kept(upside_down(Sheet::with_page_number(number))));
+    }
+}
+
+#[test]
+fn pages_have_a_number_from_1_to_7() {
+    for number in 1..=7 {
+        let sheet = || Sheet::with_page_number(number).0;
+        for image in [
+            sheet(),
+            sheet().turned_around(),
+            sheet().turned_right(),
+            sheet().turned_right().turned_around(),
+        ] {
+            assert_eq!(read_page_number(&turn_upright(image)), Some(number));
+        }
+    }
+}
+
+#[test]
+fn page_number_has_to_be_certain() {
+    assert_eq!(read_page_number(&Sheet::blank().0), None);
+    assert_eq!(read_page_number(&Sheet::new().0), None);
+
+    // Half of the second square is missing, so this could be the first or the third page
+    let mut sheet = Sheet::with_page_number(1);
+    let (right, _) = PAGE_SQUARES[1];
+    sheet.fill(right, (SQUARE_SIZE.0 * 0.4, SQUARE_SIZE.1), 20);
+    assert_eq!(read_page_number(&sheet.0), None);
+
+    // Dust and thin lines are not squares
+    let mut sheet = Sheet::with_page_number(1);
+    sheet.fill(right, (2.0, 2.0), 20);
+    sheet.fill((595.0 * 0.48, 842.0 * 0.04), (40.0, 0.5), 20);
+    assert_eq!(read_page_number(&sheet.0), Some(1));
 }
 
 #[test]

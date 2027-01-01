@@ -7,7 +7,17 @@ use serde::Deserialize;
 use super::{RESULT_HEADERS, archive::ArchiveWriter, parse_escape};
 use crate::layout::{Page, QuestionKind};
 
-/// The answers of one scan. They are in the order of the pages, over and over again.
+/// The scans of one answer sheet.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnswerSheet {
+    /// The scan of each page, or nothing for a page that is missing
+    pub scans: Vec<Option<ScanAnswers>>,
+    /// Whether the scans may not belong together, since their page numbers are not as expected
+    pub needs_check: bool,
+}
+
+/// The answers of one scan.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ScanAnswers {
     /// The name of the file
@@ -18,13 +28,14 @@ pub struct ScanAnswers {
 
 /// The formats of the cells: indices into `cellXfs` of the styles
 const NORMAL: usize = 0;
-/// Coral, for several answers and scans that could not be recognized
+/// Coral, for several answers, scans that could not be recognized, and the files and the missing pages
+/// of answer sheets that have to be checked
 const TO_CHECK: usize = 1;
 /// Gold, for no answer
 const BLANK: usize = 2;
 
 /// Creates a spreadsheet with a row for each answer sheet and a column for each question.
-pub fn write_result(pages: &[Page], scans: &[ScanAnswers], is_japanese: bool) -> Vec<u8> {
+pub fn write_result(pages: &[Page], answer_sheets: &[AnswerSheet], is_japanese: bool) -> Vec<u8> {
     let mut sheet = SheetWriter::default();
 
     sheet.start_row();
@@ -44,14 +55,18 @@ pub fn write_result(pages: &[Page], scans: &[ScanAnswers], is_japanese: bool) ->
     }
     sheet.end_row();
 
-    for (index, scans) in scans.chunks(pages.len().max(1)).enumerate() {
+    for (index, AnswerSheet { scans, needs_check }) in answer_sheets.iter().enumerate() {
         sheet.start_row();
         sheet.number(index as i32 + 1);
-        let names: Vec<_> = scans.iter().map(|scan| scan.name.as_str()).collect();
-        sheet.text(&names.join(";"), NORMAL);
+        let names = scans.iter().flatten().map(|scan| scan.name.as_str());
+        let names: Vec<_> = names.collect();
+        sheet.text(
+            &names.join(";"),
+            if *needs_check { TO_CHECK } else { NORMAL },
+        );
         for (scan, page) in scans.iter().zip(pages) {
-            match &scan.answers {
-                Some(answers) => {
+            match scan.as_ref().map(|scan| &scan.answers) {
+                Some(Some(answers)) => {
                     answers
                         .iter()
                         .zip(&page.questions)
@@ -69,7 +84,9 @@ pub fn write_result(pages: &[Page], scans: &[ScanAnswers], is_japanese: bool) ->
                             }
                         })
                 }
-                None => page.questions.iter().for_each(|_| sheet.blank(TO_CHECK)),
+                // There are just not enough scans for the last answer sheet
+                None if !needs_check => page.questions.iter().for_each(|_| sheet.skip()),
+                Some(None) | None => page.questions.iter().for_each(|_| sheet.blank(TO_CHECK)),
             }
         }
         sheet.end_row();
@@ -238,11 +255,14 @@ mod tests {
                 },
             ],
         };
-        let scans = [ScanAnswers {
-            name: "1.jpg".into(),
-            answers: Some(vec![vec![1, 2], vec![1, 3], vec![4, 9]]),
+        let sheets = [AnswerSheet {
+            scans: vec![Some(ScanAnswers {
+                name: "1.jpg".into(),
+                answers: Some(vec![vec![1, 2], vec![1, 3], vec![4, 9]]),
+            })],
+            needs_check: false,
         }];
-        let file = write_result(&[page], &scans, false);
+        let file = write_result(&[page], &sheets, false);
         let sheet = Archive::open(&file)
             .unwrap()
             .read("xl/worksheets/sheet1.xml")
@@ -251,5 +271,34 @@ mod tests {
         assert!(sheet.contains(r#"<c r="C3" s="1" t="s">"#), "{sheet}");
         assert!(sheet.contains(r#"<c r="D3" s="0" t="s">"#), "{sheet}");
         assert!(sheet.contains(r#"<c r="E3" s="1" t="s">"#), "{sheet}");
+    }
+
+    #[test]
+    fn answer_sheets_to_check_are_highlighted() {
+        let page = Page {
+            questions: vec![Question {
+                text: "Q".into(),
+                kind: QuestionKind::Mark,
+                areas: Vec::new(),
+            }],
+        };
+        let scan = ScanAnswers {
+            name: "1.jpg".into(),
+            answers: Some(vec![vec![1]]),
+        };
+        let sheets = [true, false].map(|needs_check| AnswerSheet {
+            scans: vec![Some(scan.clone()), None],
+            needs_check,
+        });
+        let file = write_result(&[page.clone(), page], &sheets, false);
+        let sheet = Archive::open(&file)
+            .unwrap()
+            .read("xl/worksheets/sheet1.xml")
+            .unwrap();
+        // The file (B) and the missing page (D)
+        assert!(sheet.contains(r#"<c r="B3" s="1" t="s">"#), "{sheet}");
+        assert!(sheet.contains(r#"<c r="D3" s="1"/>"#), "{sheet}");
+        assert!(sheet.contains(r#"<c r="B4" s="0" t="s">"#), "{sheet}");
+        assert!(!sheet.contains(r#"r="D4""#), "{sheet}");
     }
 }

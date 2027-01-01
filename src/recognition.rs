@@ -15,17 +15,23 @@ const LEFT: f64 = PAGE_WIDTH * 0.14 + SQUARE_WIDTH / 2.0;
 const TOP: f64 = PAGE_HEIGHT * 0.03 + SQUARE_HEIGHT / 2.0;
 const RIGHT: f64 = PAGE_WIDTH * 0.83 + SQUARE_WIDTH / 2.0;
 const BOTTOM: f64 = PAGE_HEIGHT * 0.95 + SQUARE_HEIGHT / 2.0;
-/// The center of another square between the ones at the top. It is closer to the left one, and there
-/// is none at the bottom, so it shows which way up the page is.
-const DIRECTION: f64 = PAGE_WIDTH * 0.37 + SQUARE_WIDTH / 2.0;
+/// The centers of the squares that can be between the ones at the top, and their values. The sum of
+/// the values is the number of the page. Every page has at least one of these squares and there are
+/// none at the bottom, so they also show which way up the page is. Their positions are symmetric, so
+/// that they are the same after a half turn.
+const PAGE_SQUARES: [(f64, u32); 3] = [
+    (PAGE_WIDTH * 0.37 + SQUARE_WIDTH / 2.0, 1),
+    (PAGE_WIDTH * 0.6 + SQUARE_WIDTH / 2.0, 2),
+    (PAGE_WIDTH * 0.485 + SQUARE_WIDTH / 2.0, 4),
+];
 
 // The limits are generous, so that only scans whose marks would be read at wrong positions are
 // treated as errors. A square as printed has a score of about 0.8 or more, and a scan has a
 // distortion of about 1.
 const MIN_SQUARE_SCORE: f64 = 0.1;
 const DISTORTION_TOLERANCE: f64 = 0.3;
-// This one is strict, since a page that is turned by mistake is read at wrong positions
-const MIN_DIRECTION_SCORE: f64 = 0.5;
+// This one is strict, since a page that is turned or numbered by mistake is read at wrong positions
+const MIN_PAGE_SQUARE_SCORE: f64 = 0.5;
 
 /// Pixels darker than this can belong to a square
 const SQUARE_DARKNESS: u8 = 128;
@@ -84,7 +90,7 @@ pub enum RecognitionError {
 
 /// Turns a scan so that the page on it is upright, when it was scanned on its side or upside down.
 /// A scan is returned as it is when this is not known, such as for sheets that were printed without
-/// the square for it.
+/// the squares for it.
 pub fn turn_upright(image: Image) -> Image {
     // A page on its side is wider than it is high. After a quarter turn it is upright or upside down.
     let turned = (image.width > image.height).then(|| image.turned_right());
@@ -98,20 +104,41 @@ pub fn turn_upright(image: Image) -> Image {
 /// Returns nothing when the page has no square that shows which way up it is.
 fn is_upside_down(image: &Image) -> Option<bool> {
     let squares = find_squares(image).ok()?;
-    if has_square(image, interpolate(DIRECTION, TOP, &squares)) {
+    let has_page_square = |y| {
+        PAGE_SQUARES.iter().any(|&(x, _)| {
+            score_at(image, interpolate(x, y, &squares))
+                .is_some_and(|score| score >= MIN_PAGE_SQUARE_SCORE)
+        })
+    };
+    if has_page_square(TOP) {
         Some(false)
-    } else if has_square(
-        image,
-        interpolate(LEFT + RIGHT - DIRECTION, BOTTOM, &squares),
-    ) {
+    } else if has_page_square(BOTTOM) {
         Some(true)
     } else {
         None
     }
 }
 
-/// Whether there is a square with its center close to a position.
-fn has_square(image: &Image, (x, y): (i32, i32)) -> bool {
+/// Reads the number of an upright page, from 1 to 7. Returns nothing when it is not certain, such as
+/// when one of the squares is damaged, or when the sheet was printed without them.
+///
+/// Sheets that were printed before there were page numbers have the first one on all pages.
+pub fn read_page_number(image: &Image) -> Option<u32> {
+    let squares = find_squares(image).ok()?;
+    let mut number = 0;
+    for (x, value) in PAGE_SQUARES {
+        match score_at(image, interpolate(x, TOP, &squares)) {
+            Some(score) if score >= MIN_PAGE_SQUARE_SCORE => number += value,
+            Some(_) => return None,
+            None => {}
+        }
+    }
+    (number > 0).then_some(number)
+}
+
+/// Returns the score of the square with its center close to a position, if there is anything that
+/// looks like one.
+fn score_at(image: &Image, (x, y): (i32, i32)) -> Option<f64> {
     // Up to the size of a square away from the position, as far as this is on the scan
     let range = |center: i32, size: usize, ratio: f64| {
         let distance = (size as f64 * ratio) as i32;
@@ -120,8 +147,7 @@ fn has_square(image: &Image, (x, y): (i32, i32)) -> bool {
     };
     let (left, right) = range(x, image.width, SQUARE_WIDTH / PAGE_WIDTH);
     let (top, bottom) = range(y, image.height, SQUARE_HEIGHT / PAGE_HEIGHT);
-    find_square(image, left, top, right - left, bottom - top)
-        .is_some_and(|square| square.score >= MIN_DIRECTION_SCORE)
+    find_square(image, left, top, right - left, bottom - top).map(|square| square.score)
 }
 
 pub fn recognize(

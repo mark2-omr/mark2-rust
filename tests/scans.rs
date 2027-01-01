@@ -34,6 +34,8 @@ fn samples_are_recognized() {
         let scan = Scan::recognize(&fixture(name), &page, THRESHOLDS);
         let answers = answers.map(|answer| vec![answer]).to_vec();
         assert_eq!(scan.answers(), Some(&answers), "{name}");
+        // The layout of these sheets is from before there were page numbers
+        assert_eq!(scan.page_number(), Some(1), "{name}");
     }
 }
 
@@ -129,6 +131,7 @@ fn unreadable_file_is_an_error_with_a_thumbnail() {
     ] {
         let scan = Scan::recognize(file, &sample_page(), THRESHOLDS);
         assert_eq!(scan.answers(), None);
+        assert_eq!(scan.page_number(), None);
         let [red, green, blue] = Image::decode(&scan.log_image())
             .unwrap()
             .pixels
