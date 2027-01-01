@@ -3,13 +3,16 @@
 use crate::{
     image::Image,
     layout::Page,
-    recognition::{Answers, Overlay, Recognition, Rect, Thresholds, recognize, turn_upright},
+    recognition::{
+        Answers, Overlay, Recognition, Rect, Thresholds, read_page_number, recognize, turn_upright,
+    },
     rendering,
 };
 
 /// A scanned page with the result of its recognition. The page is turned upright.
 pub struct Scan {
     image: Image,
+    page_number: Option<u32>,
     recognition: Option<Recognition>,
 }
 
@@ -18,14 +21,26 @@ impl Scan {
         match Image::decode(file) {
             Some(image) => {
                 let image = turn_upright(image);
+                let page_number = read_page_number(&image);
                 let recognition = recognize(&image, page, thresholds).ok();
-                Self { image, recognition }
+                Self {
+                    image,
+                    page_number,
+                    recognition,
+                }
             }
             None => Self {
                 image: Image::black(595, 842),
+                page_number: None,
                 recognition: None,
             },
         }
+    }
+
+    /// The number that is printed on the page, or nothing when it is not certain. The answers are
+    /// always read as those of the given page, whatever its number is.
+    pub fn page_number(&self) -> Option<u32> {
+        self.page_number
     }
 
     /// The answers of each question, or nothing when the scan could not be recognized.

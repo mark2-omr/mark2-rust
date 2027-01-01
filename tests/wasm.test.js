@@ -29,11 +29,15 @@ test('a sample is recognized', { skip }, () => {
   assert.deepEqual([...scan.thumbnail().subarray(0, 2)], [0xff, 0xd8]);
   assert.equal(Buffer.from(scan.logImage()).toString('latin1', 1, 4), 'PNG');
 
+  assert.equal(scan.pageNumber, 1);
+
   const scans = [
     { name: 'image_001.jpg', answers: JSON.parse(scan.answers) },
     { name: 'broken.jpg', answers: null },
+    null,
   ];
-  const result = mark2.writeResult(JSON.stringify(pages), JSON.stringify(scans), true);
+  const sheets = scans.map(scan => ({ scans: [scan], needsCheck: scan === null }));
+  const result = mark2.writeResult(JSON.stringify(pages), JSON.stringify(sheets), true);
   // It cannot be used as a layout
   assert.throws(() => mark2.readLayoutFile(result), { message: 'layoutIsResult' });
 });
@@ -41,6 +45,7 @@ test('a sample is recognized', { skip }, () => {
 test('a file that is not an image has no answers', { skip }, () => {
   const scan = new mark2.Scan(new Uint8Array(100), '{"questions":[]}', 0.1, 0.4);
   assert.equal(scan.answers, 'null');
+  assert.equal(scan.pageNumber, undefined);
 });
 
 test('there is a text for each error of a layout', { skip }, () => {

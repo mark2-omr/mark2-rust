@@ -12,6 +12,7 @@
   --primary: #594ae2;
   --primary-hover: #3e2cdd;
   --info: #2196f3;
+  --warning: #ff9800;
   --error: #f44336;
   --app-bar: var(--primary);
   --app-bar-height: 64px;
@@ -592,6 +593,10 @@ progress {
 
   &:hover {
     background: var(--hover);
+  }
+
+  &.gallery-item-check {
+    border-color: var(--warning);
   }
 
   &.gallery-item-error {

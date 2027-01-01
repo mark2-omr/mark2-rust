@@ -60,6 +60,7 @@ function createItem(result, position) {
     create('span', { className: 'gallery-name' }, name),
   );
   button.classList.toggle('gallery-item-error', result.isError);
+  button.classList.toggle('gallery-item-check', result.needsCheck);
   button.addEventListener('click', () => {
     openViewer(results, position, createLogImage, followViewer);
   });

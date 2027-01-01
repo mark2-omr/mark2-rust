@@ -53,6 +53,10 @@ const texts = {
     '座標データを読み込むことができません。URLを確認して、ページを再読み込みしてください。',
     'The layout could not be loaded. Check the URL and reload the page.',
   ],
+  unorderedSheets: [
+    count => `${count} 件の調査票で、ページの順番や枚数が合いません。枠がオレンジ色の画像と、結果のFile列に色が付いた行を確認してください。`,
+    count => `${count} answer sheets have missing pages or pages in another order. Check the images with an orange frame, and the rows of the result whose files are highlighted.`,
+  ],
   workersError: [
     'ワーカーを起動できませんでした。マーク認識を開始すると、もう一度起動します。',
     'The workers could not be started. Start the recognition to try again.',

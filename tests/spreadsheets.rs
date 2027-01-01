@@ -2,7 +2,7 @@
 
 use mark2::{
     layout::{self, Cell, LayoutError, Page, Question, QuestionKind},
-    xlsx::{ScanAnswers, read_first_sheet, write_result},
+    xlsx::{AnswerSheet, ScanAnswers, read_first_sheet, write_result},
 };
 
 fn page(texts: &[&str]) -> Page {
@@ -16,10 +16,17 @@ fn page(texts: &[&str]) -> Page {
     }
 }
 
-fn scan(name: &str, answers: Option<&[&[i32]]>) -> ScanAnswers {
-    ScanAnswers {
+fn scan(name: &str, answers: Option<&[&[i32]]>) -> Option<ScanAnswers> {
+    Some(ScanAnswers {
         name: name.into(),
         answers: answers.map(|answers| answers.iter().map(|answer| answer.to_vec()).collect()),
+    })
+}
+
+fn sheet<const N: usize>(scans: [Option<ScanAnswers>; N], needs_check: bool) -> AnswerSheet {
+    AnswerSheet {
+        scans: scans.to_vec(),
+        needs_check,
     }
 }
 
@@ -30,15 +37,15 @@ fn text(text: &str) -> Cell {
 #[test]
 fn result_has_a_row_for_each_answer_sheet() {
     let pages = [page(&["Q1", "Q2"]), page(&["Q3"])];
-    let scans = [
-        scan("1.jpg", Some(&[&[3], &[1, 4]])),
-        scan("2.jpg", Some(&[&[5]])),
-        scan("3.jpg", None),
-        scan("4.jpg", Some(&[&[2]])),
+    let first = scan("1.jpg", Some(&[&[3], &[1, 4]]));
+    let sheets = [
+        sheet([first, scan("2.jpg", Some(&[&[5]]))], false),
+        sheet([scan("3.jpg", None), scan("4.jpg", Some(&[&[2]]))], false),
+        sheet([None, scan("5.jpg", Some(&[&[7]]))], true),
         // The last page is missing
-        scan("5.jpg", Some(&[&[], &[6]])),
+        sheet([scan("6.jpg", Some(&[&[], &[6]])), None], false),
     ];
-    let rows = read_first_sheet(&write_result(&pages, &scans, true)).unwrap();
+    let rows = read_first_sheet(&write_result(&pages, &sheets, true)).unwrap();
     let number = |number: i32| Cell::Number(number.into());
     assert_eq!(
         rows,
@@ -59,7 +66,14 @@ fn result_has_a_row_for_each_answer_sheet() {
                 Cell::Empty,
                 number(2)
             ],
-            vec![number(3), text("5.jpg"), Cell::Empty, number(6)],
+            vec![
+                number(3),
+                text("5.jpg"),
+                Cell::Empty,
+                Cell::Empty,
+                number(7)
+            ],
+            vec![number(4), text("6.jpg"), Cell::Empty, number(6)],
         ]
     );
     assert_eq!(layout::from_spreadsheet(&rows), Err(LayoutError::IsResult));

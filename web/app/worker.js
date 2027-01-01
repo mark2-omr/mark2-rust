@@ -13,11 +13,15 @@ const functions = {
     return JSON.parse(readRepositoryLayout(JSON.stringify(rows)));
   },
 
-  /** Returns the answers, which are null when the scan could not be recognized, and a thumbnail. */
+  /**
+   * Returns the answers, which are null when the scan could not be recognized, a thumbnail, and the
+   * number that is printed on the page, if it is certain.
+   */
   recognize(file, page, thresholds) {
     return useScan(file, page, thresholds, scan => ({
       answers: JSON.parse(scan.answers),
       thumbnail: new Blob([scan.thumbnail()], { type: 'image/jpeg' }),
+      pageNumber: scan.pageNumber,
     }));
   },
 
@@ -28,9 +32,9 @@ const functions = {
     ));
   },
 
-  /** Returns the spreadsheet with the answers of all the scans. */
-  writeResult(pages, scans, isJapanese) {
-    const file = writeResult(JSON.stringify(pages), JSON.stringify(scans), isJapanese);
+  /** Returns the spreadsheet with the answers of all the answer sheets. */
+  writeResult(pages, sheets, isJapanese) {
+    const file = writeResult(JSON.stringify(pages), JSON.stringify(sheets), isJapanese);
     const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     return new Blob([file], { type });
   },

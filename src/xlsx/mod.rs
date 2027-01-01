@@ -8,7 +8,7 @@ mod reader;
 mod writer;
 
 pub use reader::read_first_sheet;
-pub use writer::{ScanAnswers, write_result};
+pub use writer::{AnswerSheet, ScanAnswers, write_result};
 
 /// The first two headers of a result, which also tell it from a layout
 pub const RESULT_HEADERS: (&str, &str) = ("No", "File");

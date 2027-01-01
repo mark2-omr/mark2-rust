@@ -37,10 +37,10 @@ fn to_json(pages: Result<Vec<Page>, LayoutError>) -> Result<String, JsError> {
 
 /// Creates the spreadsheet with the results.
 #[wasm_bindgen(js_name = writeResult)]
-pub fn write_result(pages: &str, scans: &str, is_japanese: bool) -> Result<Vec<u8>, JsError> {
+pub fn write_result(pages: &str, sheets: &str, is_japanese: bool) -> Result<Vec<u8>, JsError> {
     let pages: Vec<Page> = serde_json::from_str(pages)?;
-    let scans: Vec<xlsx::ScanAnswers> = serde_json::from_str(scans)?;
-    Ok(xlsx::write_result(&pages, &scans, is_japanese))
+    let sheets: Vec<xlsx::AnswerSheet> = serde_json::from_str(sheets)?;
+    Ok(xlsx::write_result(&pages, &sheets, is_japanese))
 }
 
 /// A scanned page with the result of its recognition.
@@ -65,6 +65,12 @@ impl Scan {
             &serde_json::from_str(page)?,
             thresholds,
         )))
+    }
+
+    /// The number that is printed on the page, or undefined when it is not certain.
+    #[wasm_bindgen(getter, js_name = pageNumber)]
+    pub fn page_number(&self) -> Option<u32> {
+        self.0.page_number()
     }
 
     /// The answers of each question, or null when the scan could not be recognized.
