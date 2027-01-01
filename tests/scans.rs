@@ -3,7 +3,7 @@
 use mark2::{
     image::Image,
     layout::{self, Page},
-    recognition::{RecognitionError, Thresholds, recognize},
+    recognition::{RecognitionError, Thresholds, recognize, turn_upright},
     scan::Scan,
     xlsx,
 };
@@ -38,20 +38,50 @@ fn samples_are_recognized() {
 }
 
 #[test]
-fn page_on_its_side_is_an_error() {
-    let image = &Image::decode(&fixture("image_001.jpg")).unwrap();
-    let columns = (0..image.width).map(|x| {
-        let rows = (0..image.height).rev();
-        rows.map(move |y| image.row(y)[x * image.channels])
-    });
-    let turned = Image {
-        width: image.height,
-        height: image.width,
-        channels: 1,
-        pixels: columns.flatten().collect(),
-    };
-    let result = recognize(&turned, &sample_page(), THRESHOLDS);
+fn turned_pages_are_turned_upright() {
+    let page = sample_page();
+    let decode = || Image::decode(&fixture("image_001.jpg")).unwrap();
+    let original = decode();
+    let on_its_side = decode().turned_right();
+    let result = recognize(&on_its_side, &page, THRESHOLDS);
     assert_eq!(result.err(), Some(RecognitionError::NoSquare));
+
+    for turned in [
+        decode(),
+        on_its_side,
+        decode().turned_around(),
+        decode().turned_right().turned_around(),
+    ] {
+        let upright = turn_upright(turned);
+        assert_eq!(
+            (upright.width, upright.height),
+            (original.width, original.height)
+        );
+        assert!(upright.pixels == original.pixels);
+    }
+}
+
+#[test]
+fn sample_on_its_side_is_recognized() {
+    let directory = format!("{}/samples/ja", env!("CARGO_MANIFEST_DIR"));
+    let read = |name: &str| std::fs::read(format!("{directory}/{name}")).unwrap();
+    let rows = xlsx::read_first_sheet(&read("layout.xlsx")).unwrap();
+    let page = layout::from_spreadsheet(&rows).unwrap().remove(0);
+
+    let file = read("images/image_048.jpg");
+    let scan = Scan::recognize(&file, &page, THRESHOLDS);
+    let answers = [3, 6, 2, 6, 2, 5, 1, 7, 4].map(|answer| vec![answer]);
+    assert_eq!(scan.answers(), Some(&answers.to_vec()));
+
+    // The log image shows the page upright
+    let (original, log_image) = (
+        Image::decode(&file).unwrap(),
+        Image::decode(&scan.log_image()).unwrap(),
+    );
+    assert_eq!(
+        (log_image.width, log_image.height),
+        (original.height, original.width)
+    );
 }
 
 #[test]

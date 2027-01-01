@@ -3,11 +3,11 @@
 use crate::{
     image::Image,
     layout::Page,
-    recognition::{Answers, Overlay, Recognition, Rect, Thresholds, recognize},
+    recognition::{Answers, Overlay, Recognition, Rect, Thresholds, recognize, turn_upright},
     rendering,
 };
 
-/// A scanned page with the result of its recognition.
+/// A scanned page with the result of its recognition. The page is turned upright.
 pub struct Scan {
     image: Image,
     recognition: Option<Recognition>,
@@ -17,6 +17,7 @@ impl Scan {
     pub fn recognize(file: &[u8], page: &Page, thresholds: Thresholds) -> Self {
         match Image::decode(file) {
             Some(image) => {
+                let image = turn_upright(image);
                 let recognition = recognize(&image, page, thresholds).ok();
                 Self { image, recognition }
             }

@@ -50,7 +50,7 @@ It can replace the original Mark2 at the same address: the original is updated t
 | Path | Contents |
 | --- | --- |
 | `src/image.rs` | Reads JPEG, PNG, GIF and BMP files |
-| `src/recognition.rs` | Finds the squares in the corners of the page, and reads the marks |
+| `src/recognition.rs` | Finds the squares in the corners of the page, turns it upright, and reads the marks |
 | `src/digits/` | Handwritten digit recognition, see its [README](src/digits/README.md) |
 | `src/rendering.rs` | Log images and thumbnails |
 | `src/layout.rs` | The layout of the answer sheets |
@@ -72,6 +72,7 @@ The answers can only differ when a mark is almost exactly at a threshold, since 
 
 - Canceling the dialog for choosing files keeps the files that were chosen before.
 - Images can be larger than 24 MB.
+- Pages that were scanned on their side or upside down are turned upright. This needs the fifth square on the sheet, between the ones at the top. Sheets without it have to be scanned upright, as before.
 - Questions with `type` `3` in the layout allow multiple marks as normal answers (not highlighted in the results).
 - The text of a question that Excel has converted to a date is shown as a number in the results.
 
