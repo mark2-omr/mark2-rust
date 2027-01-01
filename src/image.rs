@@ -54,6 +54,35 @@ impl Image {
             .step_by(self.channels)
             .copied()
     }
+
+    /// The image after a quarter turn clockwise.
+    pub fn turned_right(&self) -> Self {
+        let mut pixels = Vec::with_capacity(self.pixels.len());
+        for x in 0..self.width {
+            for y in (0..self.height).rev() {
+                let start = (y * self.width + x) * self.channels;
+                pixels.extend_from_slice(&self.pixels[start..][..self.channels]);
+            }
+        }
+        Self {
+            width: self.height,
+            height: self.width,
+            channels: self.channels,
+            pixels,
+        }
+    }
+
+    /// The image after a half turn.
+    pub fn turned_around(mut self) -> Self {
+        // This reverses the channels of each pixel as well, which are then put back in order
+        self.pixels.reverse();
+        if self.channels > 1 {
+            for pixel in self.pixels.chunks_exact_mut(self.channels) {
+                pixel.reverse();
+            }
+        }
+        self
+    }
 }
 
 /// Returns the size of an image, or nothing when an image of that size cannot be decoded.

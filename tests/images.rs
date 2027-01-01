@@ -137,6 +137,30 @@ fn jpeg() {
 }
 
 #[test]
+fn images_can_be_turned() {
+    // Two rows of three pixels
+    let image = |channels: usize| Image {
+        width: 3,
+        height: 2,
+        channels,
+        pixels: (0..6 * channels as u8).collect(),
+    };
+
+    let turned = image(1).turned_right();
+    assert_eq!((turned.width, turned.height, turned.channels), (2, 3, 1));
+    assert_eq!(turned.pixels, [3, 0, 4, 1, 5, 2]);
+    let turned = image(3).turned_right();
+    assert_eq!((turned.width, turned.height, turned.channels), (2, 3, 3));
+    assert_eq!(turned.pixels[..9], [9, 10, 11, 0, 1, 2, 12, 13, 14]);
+
+    let turned = image(1).turned_around();
+    assert_eq!((turned.width, turned.height, turned.channels), (3, 2, 1));
+    assert_eq!(turned.pixels, [5, 4, 3, 2, 1, 0]);
+    let turned = image(3).turned_around();
+    assert_eq!(turned.pixels[..6], [15, 16, 17, 12, 13, 14]);
+}
+
+#[test]
 fn broken_files_are_not_read() {
     let file = encode_png(png::ColorType::Rgb, png::BitDepth::Eight, &colors());
     assert!(Image::decode(&file[..file.len() / 2]).is_none());

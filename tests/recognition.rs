@@ -3,7 +3,7 @@
 use mark2::{
     image::Image,
     layout::{Area, Page, Question, QuestionKind},
-    recognition::{RecognitionError, Thresholds, recognize},
+    recognition::{RecognitionError, Thresholds, recognize, turn_upright},
 };
 
 const THRESHOLDS: Thresholds = Thresholds {
@@ -19,6 +19,8 @@ const SQUARES: [(f64, f64); 4] = [
     (595.0 * 0.14, 842.0 * 0.95),
 ];
 const SQUARE_SIZE: (f64, f64) = (595.0 * 0.03, 842.0 * 0.02);
+/// The corner of the square that shows which way up the page is
+const DIRECTION_SQUARE: (f64, f64) = (595.0 * 0.37, 842.0 * 0.03);
 
 /// A sheet of paper, with two pixels for each unit of the layout.
 struct Sheet(Image);
@@ -121,6 +123,29 @@ fn positions_follow_the_squares() {
     sheet.fill(on_scan(200.0, 700.0), scale((20.0, 10.0)), 100);
     let questions = vec![question(QuestionKind::Mark, 700, 3)];
     assert_eq!(sheet.recognize(questions), Ok(vec![vec![3]]));
+}
+
+#[test]
+fn page_is_only_turned_when_its_direction_is_known() {
+    let is_kept = |sheet: Sheet| {
+        let pixels = sheet.0.pixels.clone();
+        turn_upright(sheet.0).pixels == pixels
+    };
+    let upside_down = |sheet: Sheet| Sheet(sheet.0.turned_around());
+
+    // Sheets that were printed without the square for it are read as before
+    let mut marked = Sheet::new();
+    marked.fill((100.0, 200.0), (20.0, 10.0), 100);
+    assert!(is_kept(upside_down(marked)));
+
+    // Something else at the bottom is not that square
+    let mut sheet = Sheet::new();
+    sheet.fill((595.0 * 0.6, 842.0 * 0.955), (20.0, 6.0), 20);
+    assert!(is_kept(sheet));
+
+    let mut sheet = Sheet::new();
+    sheet.fill(DIRECTION_SQUARE, SQUARE_SIZE, 20);
+    assert!(!is_kept(upside_down(sheet)));
 }
 
 #[test]

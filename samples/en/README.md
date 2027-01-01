@@ -33,6 +33,6 @@ The handwritten digits feature Western handwriting styles—such as crossed `7`s
 | `image_001.jpg` – `image_032.jpg` | 32 | Normal responses (all digits `0`–`9`, multiple answers on Q3 & Q6, plus accidental double-marks on `image_015.jpg` Q2 and `image_028.jpg` Q8) |
 | `image_033.jpg` – `image_041.jpg` | 9 | Blank responses (blank mark questions, blank 1-digit & 2-digit boxes, and `image_037.jpg` with a stray dust speck inside a blank digit box) |
 | `image_042.jpg` – `image_047.jpg` | 6 | Uncertain handwritten digits yielding 2 candidates (`1;7`, `9;4`, `5;3`, `6;5`) |
-| `image_048.jpg` | 1 | Recognition error: 90° rotated landscape scan |
+| `image_048.jpg` | 1 | 90° rotated landscape scan, which is turned upright and recognized |
 | `image_049.jpg` | 1 | Recognition error: folded top-right corner missing the registration square |
 | `image_050.jpg` | 1 | Recognition error: severe perspective / keystone skew |

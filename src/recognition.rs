@@ -15,12 +15,17 @@ const LEFT: f64 = PAGE_WIDTH * 0.14 + SQUARE_WIDTH / 2.0;
 const TOP: f64 = PAGE_HEIGHT * 0.03 + SQUARE_HEIGHT / 2.0;
 const RIGHT: f64 = PAGE_WIDTH * 0.83 + SQUARE_WIDTH / 2.0;
 const BOTTOM: f64 = PAGE_HEIGHT * 0.95 + SQUARE_HEIGHT / 2.0;
+/// The center of another square between the ones at the top. It is closer to the left one, and there
+/// is none at the bottom, so it shows which way up the page is.
+const DIRECTION: f64 = PAGE_WIDTH * 0.37 + SQUARE_WIDTH / 2.0;
 
 // The limits are generous, so that only scans whose marks would be read at wrong positions are
 // treated as errors. A square as printed has a score of about 0.8 or more, and a scan has a
 // distortion of about 1.
 const MIN_SQUARE_SCORE: f64 = 0.1;
 const DISTORTION_TOLERANCE: f64 = 0.3;
+// This one is strict, since a page that is turned by mistake is read at wrong positions
+const MIN_DIRECTION_SCORE: f64 = 0.5;
 
 /// Pixels darker than this can belong to a square
 const SQUARE_DARKNESS: u8 = 128;
@@ -75,6 +80,48 @@ pub enum RecognitionError {
     AreaOutside,
     /// The layout has no area for a digit
     NoArea,
+}
+
+/// Turns a scan so that the page on it is upright, when it was scanned on its side or upside down.
+/// A scan is returned as it is when this is not known, such as for sheets that were printed without
+/// the square for it.
+pub fn turn_upright(image: Image) -> Image {
+    // A page on its side is wider than it is high. After a quarter turn it is upright or upside down.
+    let turned = (image.width > image.height).then(|| image.turned_right());
+    match is_upside_down(turned.as_ref().unwrap_or(&image)) {
+        Some(false) => turned.unwrap_or(image),
+        Some(true) => turned.unwrap_or(image).turned_around(),
+        None => image,
+    }
+}
+
+/// Returns nothing when the page has no square that shows which way up it is.
+fn is_upside_down(image: &Image) -> Option<bool> {
+    let squares = find_squares(image).ok()?;
+    if has_square(image, interpolate(DIRECTION, TOP, &squares)) {
+        Some(false)
+    } else if has_square(
+        image,
+        interpolate(LEFT + RIGHT - DIRECTION, BOTTOM, &squares),
+    ) {
+        Some(true)
+    } else {
+        None
+    }
+}
+
+/// Whether there is a square with its center close to a position.
+fn has_square(image: &Image, (x, y): (i32, i32)) -> bool {
+    // Up to the size of a square away from the position, as far as this is on the scan
+    let range = |center: i32, size: usize, ratio: f64| {
+        let distance = (size as f64 * ratio) as i32;
+        let limit = |position: i32| (position.max(0) as usize).min(size);
+        (limit(center - distance), limit(center + distance))
+    };
+    let (left, right) = range(x, image.width, SQUARE_WIDTH / PAGE_WIDTH);
+    let (top, bottom) = range(y, image.height, SQUARE_HEIGHT / PAGE_HEIGHT);
+    find_square(image, left, top, right - left, bottom - top)
+        .is_some_and(|square| square.score >= MIN_DIRECTION_SCORE)
 }
 
 pub fn recognize(
